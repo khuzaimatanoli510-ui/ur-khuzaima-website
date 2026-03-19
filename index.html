@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>UR KHUZAIMA INTERACTIVE</title>
+<style>
+body {
+    margin:0;
+    font-family: Consolas, monospace;
+    background:black;
+    color:#00ff00;
+    overflow:hidden;
+}
+
+/* GRID + SCAN */
+body::before{
+    content:"";
+    position:fixed;
+    width:100%;
+    height:100%;
+    background-image: linear-gradient(rgba(0,255,0,0.08) 1px, transparent 1px),
+                      linear-gradient(90deg, rgba(0,255,0,0.08) 1px, transparent 1px);
+    background-size:40px 40px;
+    z-index:-2;
+}
+body::after{
+    content:"";
+    position:fixed;
+    width:100%;
+    height:2px;
+    background: rgba(0,255,0,0.2);
+    animation: scan 4s linear infinite;
+    z-index:-1;
+}
+@keyframes scan{0%{top:0;}100%{top:100%;}}
+
+/* Container */
+#container{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    text-align:center;
+}
+
+/* Searching animation */
+#searching{
+    font-size:28px;
+    margin-bottom:25px;
+    text-shadow:0 0 5px #00ff00;
+    letter-spacing:1px;
+}
+#searching span{
+    display:inline-block;
+    animation: blink 1s infinite;
+}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+/* Buttons */
+button{
+    background:black;
+    color:#00ff00;
+    border:1px solid #00ff00;
+    padding:10px 25px;
+    margin:10px;
+    cursor:pointer;
+    transition: all 0.3s ease;
+    text-shadow:0 0 3px #00ff00;
+}
+button:hover{
+    box-shadow:0 0 10px #00ff00, 0 0 20px #00ff00;
+}
+
+/* Form inputs */
+#infoForm input, #adminForm input{
+    background:black;
+    border:1px solid #00ff00;
+    color:#00ff00;
+    padding:6px;
+    margin:5px 0;
+    width:220px;
+    transition: all 0.3s ease;
+}
+#infoForm input:focus, #adminForm input:focus{
+    outline:none;
+    box-shadow:0 0 8px #00ff00;
+}
+
+/* Messages */
+#msg, #adminMsg{
+    margin-top:12px;
+    color:#00ff00;
+    text-shadow:0 0 3px #00ff00;
+}
+
+/* Fade animation */
+.fadeIn{
+    opacity:0;
+    animation: fadeIn 1s forwards;
+}
+@keyframes fadeIn{0%{opacity:0;}100%{opacity:1;}}
+
+/* Thank you professional text */
+#introScreen div{
+    font-size:28px;
+    letter-spacing:1px;
+    text-shadow: 0 0 8px #00ff00;
+    line-height:1.6;
+    padding:10px;
+}
+
+/* ADMIN button */
+#adminBtn{
+    position:fixed;
+    top:10px;
+    right:10px;
+    font-size:14px;
+    padding:6px 12px;
+}
+#adminPanel{
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    background:black;
+    border:1px solid #00ff00;
+    padding:20px;
+    display:none;
+    max-height:80%;
+    overflow-y:auto;
+}
+.userEntry{
+    border-bottom:1px solid #00ff00;
+    padding:5px;
+}
+.userEntry button{
+    padding:3px 8px;
+    margin-left:10px;
+}
+</style>
+</head>
+<body>
+
+<!-- ADMIN BUTTON -->
+<button id="adminBtn" onclick="showAdminLogin()">ADMIN</button>
+
+<div id="container">
+    <!-- Searching -->
+    <div id="searching">SEARCHING<span id="dots"></span></div>
+
+    <!-- Choice -->
+    <div id="choice" style="display:none;" class="fadeIn">
+        <div>Can you work with UR KHUZAIMA?</div>
+        <button onclick="chooseYes()">YES</button>
+        <button onclick="chooseNo()">NO</button>
+    </div>
+
+    <!-- NO screen -->
+    <div id="noScreen" style="display:none;" class="fadeIn">
+        <div>Thanks for your opinion. Now get out of our server</div>
+        <button onclick="goBack()">BACK</button>
+    </div>
+
+    <!-- YES Form -->
+    <div id="formScreen" style="display:none;" class="fadeIn">
+        <div>Fill your info:</div>
+        <form id="infoForm" onsubmit="return submitInfo()">
+            <input type="text" id="name" placeholder="NAME" required><br>
+            <input type="text" id="phone" placeholder="PHONE (11 digits)" required><br>
+            <button type="submit">ENTER</button>
+        </form>
+        <div id="msg"></div>
+    </div>
+
+    <!-- Verification screen -->
+    <div id="verifyScreen" style="display:none;" class="fadeIn">
+        <div id="verifyText"></div>
+    </div>
+
+    <!-- Intro screen -->
+    <div id="introScreen" style="display:none;" class="fadeIn">
+        <div>THANK YOU FOR JOINING US.<br>PLEASE WAIT FOR VERIFICATION WITHIN 24 HOURS.</div>
+    </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+    <div>ADMIN LOGIN</div>
+    <form id="adminForm" onsubmit="return adminLogin()">
+        <input type="text" id="adminUser" placeholder="USERNAME" required><br>
+        <input type="password" id="adminPass" placeholder="PASSWORD" required><br>
+        <button type="submit">ENTER</button>
+        <div id="adminMsg"></div>
+    </form>
+    <div id="userList"></div>
+</div>
+
+<script>
+// SEARCHING DOTS
+let dotCount=0;
+const dots=document.getElementById("dots");
+let searchingInterval=setInterval(()=>{
+    dotCount=(dotCount+1)%4;
+    dots.textContent=".".repeat(dotCount);
+},400);
+
+// Show choice after 3 seconds
+setTimeout(()=>{
+    clearInterval(searchingInterval);
+    document.getElementById("searching").style.display="none";
+    const choice = document.getElementById("choice");
+    choice.style.display="block";
+    choice.classList.add("fadeIn");
+},3000);
+
+// NO BUTTON
+function chooseNo(){
+    document.getElementById("choice").style.display="none";
+    const noScreen=document.getElementById("noScreen");
+    noScreen.style.display="block";
+    noScreen.classList.add("fadeIn");
+}
+
+// BACK closes page
+function goBack(){
+    window.close();
+}
+
+// YES BUTTON
+function chooseYes(){
+    document.getElementById("choice").style.display="none";
+    const formScreen=document.getElementById("formScreen");
+    formScreen.style.display="block";
+    formScreen.classList.add("fadeIn");
+}
+
+// Phone uniqueness using sessionStorage
+let usedPhones = JSON.parse(sessionStorage.getItem("usedPhones")||"[]");
+let userData = JSON.parse(sessionStorage.getItem("userData")||"[]");
+
+function submitInfo(){
+    const name=document.getElementById("name").value.trim();
+    const phone=document.getElementById("phone").value.trim();
+    const msg=document.getElementById("msg");
+
+    if(!/^\d{11}$/.test(phone)){
+        msg.textContent="> PHONE MUST BE EXACTLY 11 DIGITS";
+        return false;
+    }
+
+    if(usedPhones.includes(phone)){
+        msg.textContent="> PHONE ALREADY EXISTS";
+        return false;
+    }
+
+    usedPhones.push(phone);
+    userData.push({name:name, phone:phone});
+    sessionStorage.setItem("usedPhones", JSON.stringify(usedPhones));
+    sessionStorage.setItem("userData", JSON.stringify(userData));
+
+    // Hide form → verification
+    document.getElementById("formScreen").style.display="none";
+    const verify=document.getElementById("verifyScreen");
+    const verifyText=document.getElementById("verifyText");
+    verify.style.display="block";
+    verifyText.textContent="";
+
+    const steps=[
+        "SEARCHING ...",
+        "VERIFY FROM NADRA ...",
+        "CHECKING DATABASE ...",
+        "FINALIZING VERIFICATION ..."
+    ];
+    let index=0;
+
+    function showStep(){
+        if(index<steps.length){
+            verifyText.textContent=steps[index];
+            index++;
+            setTimeout(showStep,1500);
+        } else {
+            verify.style.display="none";
+            document.getElementById("introScreen").style.display="block";
+            document.getElementById("introScreen").classList.add("fadeIn");
+        }
+    }
+    showStep();
+
+    return false;
+}
+
+// ADMIN PANEL
+function showAdminLogin(){
+    const panel=document.getElementById("adminPanel");
+    panel.style.display="block";
+}
+
+function adminLogin(){
+    const user=document.getElementById("adminUser").value;
+    const pass=document.getElementById("adminPass").value;
+    const msg=document.getElementById("adminMsg");
+
+    if(user==="CYBERKHUZAIMA" && pass==="031210"){
+        msg.textContent="ACCESS GRANTED ✔";
+        showUserData();
+    } else {
+        msg.textContent="ACCESS DENIED ✖";
+    }
+    return false;
+}
+
+// Show submitted users
+function showUserData(){
+    const listDiv=document.getElementById("userList");
+    listDiv.innerHTML="";
+    let storedUsers = JSON.parse(sessionStorage.getItem("userData")||"[]");
+    storedUsers.forEach((u,i)=>{
+        const div=document.createElement("div");
+        div.className="userEntry";
+        div.textContent=`${u.name} | ${u.phone}`;
+        const acceptBtn=document.createElement("button");
+        acceptBtn.textContent="ACCEPT";
+        acceptBtn.onclick=()=>{
+            div.style.color="#00ff00";
+            div.textContent=`${u.name} | ${u.phone} - ACCEPTED`;
+        };
+        const rejectBtn=document.createElement("button");
+        rejectBtn.textContent="REJECT";
+        rejectBtn.onclick=()=>{
+            div.style.color="#ff0000";
+            div.textContent=`${u.name} | ${u.phone} - REJECTED`;
+        };
+        div.appendChild(acceptBtn);
+        div.appendChild(rejectBtn);
+        listDiv.appendChild(div);
+    });
+}
+</script>
+
+</body>
+</html>
